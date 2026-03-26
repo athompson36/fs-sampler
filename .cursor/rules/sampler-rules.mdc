@@ -1,0 +1,37 @@
+# Sampler Project Rules
+
+## Core behavior
+- Build this as a standalone macOS-first application.
+- Prefer a modular JUCE/C++ architecture.
+- Keep DSP, analysis, export, and UI concerns separated.
+- Preserve original source audio non-destructively.
+- Do not fake compatibility claims about Maschine native file formats.
+
+## Coding rules
+- Use clear interfaces for all major services.
+- Avoid giant God objects.
+- Keep files small and focused.
+- Prefer deterministic pure functions for analysis logic where possible.
+- Add comments only where they genuinely improve understanding.
+- Add tests for analysis logic and mapping rules whenever feasible.
+
+## Audio rules
+- Never assume stereo; always model mono/stereo explicitly.
+- Separate analysis sample rate choices from playback/export sample rate.
+- Prevent clipping in render/export paths.
+- Keep latency-sensitive work out of the audio callback.
+
+## UX rules
+- No destructive edits without explicit user action.
+- Every auto-chop result must remain manually editable.
+- Always give the user a clear path to replace, reassign, or trim a sample.
+- Keep the 4x4 pad view visible in key workflows.
+
+## Export rules
+- Support a guaranteed-safe Maschine-friendly folder export first.
+- Keep native Maschine export behind an abstraction and clearly mark it experimental until validated.
+
+## Cursor workflow
+- Before implementing a subsystem, review relevant docs in `/docs`.
+- Prefer incremental commits by subsystem.
+- When uncertain, choose maintainability over cleverness.

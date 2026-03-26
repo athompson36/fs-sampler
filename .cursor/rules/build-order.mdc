@@ -1,0 +1,15 @@
+# Build Order
+
+Implement in this order unless a dependency forces a small deviation:
+1. Data models
+2. Audio device abstraction
+3. Recording pipeline
+4. File import pipeline
+5. Waveform editor foundation
+6. Trim/fade editing
+7. Onset detection
+8. Segmentation
+9. Drum feature extraction and clustering
+10. Pad assignment
+11. Export pipeline
+12. UI polish and shortcuts

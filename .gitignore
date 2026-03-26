@@ -1,0 +1,27 @@
+# Build output
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/compile_commands.json
+/Testing/
+
+# macOS
+.DS_Store
+
+# IDE/editor
+.idea/
+.vscode/
+
+# Logs and temp
+*.log
+*.tmp
+*.swp
+
+# Local env
+.env
+.env.*
+
+# Export artifacts
+/exports/
+/out/
