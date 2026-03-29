@@ -29,7 +29,9 @@ With JUCE enabled, run the GUI (macOS app bundle):
 
 `open ./build/debug/padsmith_app_artefacts/Debug/PadSmith.app`
 
-The app shows a **4×4 pad grid**, **New** / **Open…** / **Save** / **Save As…** (session JSON via `SessionWorkflow` + `SessionFileStore`, with autosave recovery on open), **Import audio…** (WAV/AIFF/FLAC/MP3 via JUCE), **Play** (preview selected pad), **Undo** / **Redo**, and session stats. Import assigns the file to the **currently selected pad** using `SessionImportUseCase` plus `SessionWorkflow::assignFullSourceToPad`.
+The app shows a **4×4 pad grid**, **New** / **Open…** / **Save** / **Save As…** (session JSON via `SessionWorkflow` + `SessionFileStore`, with autosave recovery on open), **Import audio…** (WAV/AIFF/FLAC/MP3 via JUCE), **Play** / **Stop** (preview selected pad; **double-click** a pad to play that pad; Stop is enabled only while audio is playing), **Undo** / **Redo**, and session stats. Import assigns the file to the **currently selected pad** using `SessionImportUseCase` plus `SessionWorkflow::assignFullSourceToPad`.
+
+With focus in the main window (e.g. after clicking the pad grid), **keyboard shortcuts** (macOS **Cmd**): **N** new session, **O** open, **S** save, **Shift+S** save as, **Z** undo, **Shift+Z** or **Y** redo, **Escape** stop preview.
 
 ## Build Presets
 

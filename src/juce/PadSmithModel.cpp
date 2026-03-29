@@ -44,11 +44,12 @@ PadSmithModel::PadSmithModel()
     session.kits.push_back(models::makeDefaultKit("kit-1", "Main kit"));
 
     workflow_ = std::make_unique<app::SessionWorkflow>(std::move(session), impl_->facade.get());
+    sessionDirty_ = false;
 }
 
-bool PadSmithModel::importAudioAssigningToPad(const std::string& absolutePath, int padIndex)
+bool PadSmithModel::importAudioAssigningToPad(const std::string& absolutePath, int padIndex, const std::string& kitId)
 {
-    if (!models::isValidPadIndex(padIndex))
+    if (!models::isValidPadIndex(padIndex) || kitId.empty())
     {
         return false;
     }
@@ -58,7 +59,23 @@ bool PadSmithModel::importAudioAssigningToPad(const std::string& absolutePath, i
     {
         return false;
     }
-    return workflow_->assignFullSourceToPad(padIndex, src->id);
+    if (!workflow_->assignFullSourceToPadInKit(padIndex, src->id, kitId))
+    {
+        return false;
+    }
+    sessionDirty_ = true;
+    return true;
+}
+
+std::optional<std::string> PadSmithModel::addEmptyKit(const std::string& displayName)
+{
+    const auto id = workflow_->addEmptyKit(displayName);
+    if (!id.has_value())
+    {
+        return std::nullopt;
+    }
+    sessionDirty_ = true;
+    return id;
 }
 
 bool PadSmithModel::saveSessionToPath(const std::filesystem::path& path)
@@ -68,6 +85,7 @@ bool PadSmithModel::saveSessionToPath(const std::filesystem::path& path)
         return false;
     }
     sessionFilePath_ = path;
+    sessionDirty_ = false;
     return true;
 }
 
@@ -78,6 +96,7 @@ bool PadSmithModel::loadSessionFromPath(const std::filesystem::path& path)
         return false;
     }
     sessionFilePath_ = path;
+    sessionDirty_ = false;
     return true;
 }
 
@@ -87,6 +106,27 @@ void PadSmithModel::resetToUntitledSession()
     session.kits.push_back(models::makeDefaultKit("kit-1", "Main kit"));
     workflow_ = std::make_unique<app::SessionWorkflow>(std::move(session), impl_->facade.get());
     sessionFilePath_.reset();
+    sessionDirty_ = false;
+}
+
+bool PadSmithModel::undoSessionEdit()
+{
+    if (!workflow_->undoSession())
+    {
+        return false;
+    }
+    sessionDirty_ = true;
+    return true;
+}
+
+bool PadSmithModel::redoSessionEdit()
+{
+    if (!workflow_->redoSession())
+    {
+        return false;
+    }
+    sessionDirty_ = true;
+    return true;
 }
 
 PadSmithModel::~PadSmithModel() = default;

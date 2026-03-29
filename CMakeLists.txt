@@ -489,6 +489,7 @@ if(PADSMITH_ENABLE_JUCE)
         VERSION ${PROJECT_VERSION}
         COMPANY_NAME "PadSmith"
         BUNDLE_ID com.padsmith.app
+        DOCUMENT_EXTENSIONS json
     )
 
     target_sources(padsmith_app
@@ -499,6 +500,7 @@ if(PADSMITH_ENABLE_JUCE)
             src/juce/JuceAudioFileImporter.cpp
             src/juce/PadGridComponent.cpp
             src/juce/PadPreviewAudio.cpp
+            src/juce/RecentSessionPaths.cpp
     )
 
     target_include_directories(padsmith_app
@@ -519,6 +521,7 @@ if(PADSMITH_ENABLE_JUCE)
             juce::juce_gui_extra
             juce::juce_audio_formats
             juce::juce_audio_devices
+            juce::juce_data_structures
             padsmith_core
         PUBLIC
             juce::juce_recommended_config_flags

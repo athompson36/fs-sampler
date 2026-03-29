@@ -18,10 +18,12 @@ PadPreviewAudio::PadPreviewAudio()
 
     deviceManager_.addAudioCallback(&audioSourcePlayer_);
     audioSourcePlayer_.setSource(&transportSource_);
+    transportSource_.addChangeListener(this);
 }
 
 PadPreviewAudio::~PadPreviewAudio()
 {
+    transportSource_.removeChangeListener(this);
     stop();
     transportSource_.setSource(nullptr);
     audioSourcePlayer_.setSource(nullptr);
@@ -34,18 +36,51 @@ void PadPreviewAudio::stop()
     transportSource_.stop();
     transportSource_.setSource(nullptr);
     readerSource_.reset();
+    postPlayingState();
 }
 
-void PadPreviewAudio::playPad(const padsmith::models::Session& session, int padIndex)
+void PadPreviewAudio::changeListenerCallback(juce::ChangeBroadcaster* source)
+{
+    juce::ignoreUnused(source);
+    postPlayingState();
+}
+
+void PadPreviewAudio::postPlayingState()
+{
+    if (onPlayingChanged)
+    {
+        onPlayingChanged(transportSource_.isPlaying());
+    }
+}
+
+void PadPreviewAudio::playPad(const padsmith::models::Session& session, int padIndex, const std::string& kitId)
 {
     stop();
 
     if (!models::isValidPadIndex(padIndex) || session.kits.empty())
     {
+        postPlayingState();
         return;
     }
 
-    const auto& kit = session.kits.front();
+    const models::Kit* kitPtr = nullptr;
+    if (!kitId.empty())
+    {
+        for (const auto& k : session.kits)
+        {
+            if (k.id == kitId)
+            {
+                kitPtr = &k;
+                break;
+            }
+        }
+    }
+    if (kitPtr == nullptr)
+    {
+        kitPtr = &session.kits.front();
+    }
+
+    const auto& kit = *kitPtr;
     const models::Pad* padPtr = nullptr;
     for (const auto& p : kit.pads)
     {
@@ -57,6 +92,7 @@ void PadPreviewAudio::playPad(const padsmith::models::Session& session, int padI
     }
     if (padPtr == nullptr || padPtr->sampleId.empty())
     {
+        postPlayingState();
         return;
     }
 
@@ -71,6 +107,7 @@ void PadPreviewAudio::playPad(const padsmith::models::Session& session, int padI
     }
     if (derivedPtr == nullptr)
     {
+        postPlayingState();
         return;
     }
 
@@ -85,24 +122,28 @@ void PadPreviewAudio::playPad(const padsmith::models::Session& session, int padI
     }
     if (srcPtr == nullptr)
     {
+        postPlayingState();
         return;
     }
 
     const juce::File file(juce::String{srcPtr->path});
     if (!file.existsAsFile())
     {
+        postPlayingState();
         return;
     }
 
     const int64_t regionLen = derivedPtr->endSample - derivedPtr->startSample;
     if (regionLen <= 0)
     {
+        postPlayingState();
         return;
     }
 
     std::unique_ptr<juce::AudioFormatReader> baseReader(formatManager_.createReaderFor(file));
     if (baseReader == nullptr)
     {
+        postPlayingState();
         return;
     }
 
@@ -124,5 +165,6 @@ void PadPreviewAudio::playPad(const padsmith::models::Session& session, int padI
 
     transportSource_.setPosition(0);
     transportSource_.start();
+    postPlayingState();
 }
 } // namespace padsmith::gui

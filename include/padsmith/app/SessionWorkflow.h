@@ -46,6 +46,12 @@ public:
     // Creates a full-span derived sample for the source file and assigns it to the pad in the first kit.
     bool assignFullSourceToPad(int padIndex, const std::string& sourceFileId);
 
+    // Same as assignFullSourceToPad but targets the kit with the given id.
+    bool assignFullSourceToPadInKit(int padIndex, const std::string& sourceFileId, const std::string& kitId);
+
+    // Appends a new empty 16-pad kit. Returns the new kit id, or nullopt on invalid name (empty after trim).
+    std::optional<std::string> addEmptyKit(const std::string& displayName);
+
     bool saveSessionToFile(const std::filesystem::path& path) const;
     bool loadSessionFromFile(const std::filesystem::path& path);
 

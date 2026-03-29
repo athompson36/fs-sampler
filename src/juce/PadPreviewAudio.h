@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -10,19 +11,26 @@
 namespace padsmith::gui
 {
 // Plays the derived sample on a pad through the default audio output device.
-class PadPreviewAudio final
+class PadPreviewAudio final : private juce::ChangeListener
 {
 public:
     PadPreviewAudio();
-    ~PadPreviewAudio();
+    ~PadPreviewAudio() override;
 
     PadPreviewAudio(const PadPreviewAudio&) = delete;
     PadPreviewAudio& operator=(const PadPreviewAudio&) = delete;
 
-    void playPad(const padsmith::models::Session& session, int padIndex);
+    void playPad(const padsmith::models::Session& session, int padIndex, const std::string& kitId = {});
     void stop();
 
+    bool isPreviewPlaying() const { return transportSource_.isPlaying(); }
+
+    std::function<void(bool isPlaying)> onPlayingChanged;
+
 private:
+    void changeListenerCallback(juce::ChangeBroadcaster* source) override;
+    void postPlayingState();
+
     juce::AudioFormatManager formatManager_;
     juce::TimeSliceThread readAheadThread_;
     juce::AudioDeviceManager deviceManager_;

@@ -205,6 +205,94 @@ int main()
     }
     std::filesystem::remove(savePath);
 
+    Session multiKit = makeDefaultSession("mk", "Multi", 48000.0);
+    multiKit.kits.push_back(makeDefaultKit("kit-a", "A"));
+    multiKit.kits.push_back(makeDefaultKit("kit-b", "B"));
+    SessionWorkflow wfMulti(std::move(multiKit), &facade);
+    FakeAudioFileImporter multiImporter;
+    multiImporter.setImport("/tmp/multi-kit.wav", ImportedAudio{
+        .samples = {0.2f, 0.2f},
+        .sampleRate = 2.0,
+        .channelMode = ChannelMode::Mono,
+    });
+    SessionImportUseCase multiImport = wfMulti.makeImportUseCase(&multiImporter, 2);
+    const auto multiSrc = multiImport.importFile("/tmp/multi-kit.wav");
+    if (!multiSrc.has_value())
+    {
+        return 1;
+    }
+    if (!wfMulti.assignFullSourceToPadInKit(0, multiSrc->id, "kit-b"))
+    {
+        return 1;
+    }
+    std::string aPad0Sample;
+    std::string bPad0Sample;
+    for (const auto& p : wfMulti.session().kits[0].pads)
+    {
+        if (p.index == 0)
+        {
+            aPad0Sample = p.sampleId;
+            break;
+        }
+    }
+    for (const auto& p : wfMulti.session().kits[1].pads)
+    {
+        if (p.index == 0)
+        {
+            bPad0Sample = p.sampleId;
+            break;
+        }
+    }
+    if (!aPad0Sample.empty())
+    {
+        return 1;
+    }
+    if (bPad0Sample != wfMulti.session().derivedSamples.back().id)
+    {
+        return 1;
+    }
+
+    Session twoKitSeed = makeDefaultSession("tk", "Two", 48000.0);
+    twoKitSeed.kits.push_back(makeDefaultKit("kit-a", "A"));
+    SessionWorkflow wfTwo(std::move(twoKitSeed), &facade);
+    const auto newKitId = wfTwo.addEmptyKit("Kit B");
+    if (!newKitId.has_value())
+    {
+        return 1;
+    }
+    if (wfTwo.session().kits.size() != 2)
+    {
+        return 1;
+    }
+    if (wfTwo.session().kits[1].name != "Kit B" || wfTwo.session().kits[1].id != *newKitId)
+    {
+        return 1;
+    }
+
+    Session noKitsYet = makeDefaultSession("ek", "Empty kits", 48000.0);
+    SessionWorkflow wfEmpty(std::move(noKitsYet), &facade);
+    if (wfEmpty.addEmptyKit("").has_value())
+    {
+        return 1;
+    }
+    if (wfEmpty.addEmptyKit(" \t ").has_value())
+    {
+        return 1;
+    }
+    if (!wfEmpty.session().kits.empty())
+    {
+        return 1;
+    }
+
+    Session idSeed = makeDefaultSession("idk", "Id", 48000.0);
+    idSeed.kits.push_back(makeDefaultKit("kit-1", "First"));
+    SessionWorkflow wfId(std::move(idSeed), &facade);
+    const auto skipId = wfId.addEmptyKit("Second");
+    if (!skipId.has_value() || *skipId != "kit-2")
+    {
+        return 1;
+    }
+
     return 0;
 }
 

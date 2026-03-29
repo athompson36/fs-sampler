@@ -1,6 +1,7 @@
 #include "padsmith/app/SessionWorkflow.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 
@@ -38,7 +39,52 @@ uint64_t nextSourceFileCounterValue(const models::Session& session)
     }
     return maxN + 1;
 }
+
+std::string makeUniqueKitId(const models::Session& session)
+{
+    for (int n = 1; n < 100000; ++n)
+    {
+        const std::string id = "kit-" + std::to_string(n);
+        bool taken = false;
+        for (const auto& k : session.kits)
+        {
+            if (k.id == id)
+            {
+                taken = true;
+                break;
+            }
+        }
+        if (!taken)
+        {
+            return id;
+        }
+    }
+    return "kit-new";
+}
 } // namespace
+
+std::optional<std::string> SessionWorkflow::addEmptyKit(const std::string& displayName)
+{
+    std::string name = displayName;
+    while (!name.empty() && std::isspace(static_cast<unsigned char>(name.front())))
+    {
+        name.erase(name.begin());
+    }
+    while (!name.empty() && std::isspace(static_cast<unsigned char>(name.back())))
+    {
+        name.pop_back();
+    }
+    if (name.empty())
+    {
+        return std::nullopt;
+    }
+
+    notifySessionWillMutate();
+    const std::string id = makeUniqueKitId(session_);
+    session_.kits.push_back(models::makeDefaultKit(id, name));
+    return id;
+}
+
 SessionWorkflow::SessionWorkflow(models::Session session, audio::AudioEngineFacade* audioFacade)
     : session_(std::move(session))
     , audioFacade_(audioFacade)
@@ -201,11 +247,34 @@ std::optional<models::SourceAudioFile> SessionWorkflow::stopRecording()
 
 bool SessionWorkflow::assignFullSourceToPad(int padIndex, const std::string& sourceFileId)
 {
-    if (!models::isValidPadIndex(padIndex) || sourceFileId.empty())
+    if (session_.kits.empty())
+    {
+        return false;
+    }
+    return assignFullSourceToPadInKit(padIndex, sourceFileId, session_.kits.front().id);
+}
+
+bool SessionWorkflow::assignFullSourceToPadInKit(int padIndex, const std::string& sourceFileId, const std::string& kitId)
+{
+    if (!models::isValidPadIndex(padIndex) || sourceFileId.empty() || kitId.empty())
     {
         return false;
     }
     if (session_.kits.empty())
+    {
+        return false;
+    }
+
+    models::Kit* kitPtr = nullptr;
+    for (auto& k : session_.kits)
+    {
+        if (k.id == kitId)
+        {
+            kitPtr = &k;
+            break;
+        }
+    }
+    if (kitPtr == nullptr)
     {
         return false;
     }
@@ -241,8 +310,7 @@ bool SessionWorkflow::assignFullSourceToPad(int padIndex, const std::string& sou
 
     session_.derivedSamples.push_back(std::move(derived));
 
-    models::Kit& kit = session_.kits.front();
-    return models::tryReplacePadSample(kit, padIndex, session_.derivedSamples.back().id);
+    return models::tryReplacePadSample(*kitPtr, padIndex, session_.derivedSamples.back().id);
 }
 
 bool SessionWorkflow::saveSessionToFile(const std::filesystem::path& path) const

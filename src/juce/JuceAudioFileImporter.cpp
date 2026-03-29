@@ -9,6 +9,16 @@ JuceAudioFileImporter::JuceAudioFileImporter()
     formatManager_.registerBasicFormats();
 }
 
+bool JuceAudioFileImporter::canImportFile(const juce::File& file) const
+{
+    if (!file.existsAsFile())
+    {
+        return false;
+    }
+
+    return formatManager_.findFormatForFileExtension(file.getFileExtension()) != nullptr;
+}
+
 std::optional<audio::ImportedAudio> JuceAudioFileImporter::importFile(const std::string& filePath)
 {
     const juce::File file(juce::String{filePath});

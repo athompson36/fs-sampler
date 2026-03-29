@@ -13,6 +13,9 @@ public:
     JuceAudioFileImporter();
     std::optional<audio::ImportedAudio> importFile(const std::string& filePath) override;
 
+    [[nodiscard]] juce::String importWildcards() const { return formatManager_.getWildcardForAllFormats(); }
+    [[nodiscard]] bool canImportFile(const juce::File& file) const;
+
 private:
     juce::AudioFormatManager formatManager_;
 };
